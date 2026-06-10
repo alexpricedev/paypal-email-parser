@@ -18,11 +18,19 @@ class Transaction:
     notes: str = ""
 
 
-PROTONMAIL_DELIMITER = "------- Forwarded Message -------"
+# Matches the separator Protonmail (and most mail clients) insert above forwarded
+# content, e.g. "-------- Forwarded Message --------" or "----- Original Message -----".
+# Kept deliberately tolerant: the exact dash count, wording (Forwarded/Original),
+# casing, and surrounding whitespace vary across clients and locales, so an exact
+# string match silently breaks the moment any of that shifts.
+FORWARD_DELIMITER_RE = re.compile(
+    r"^[ \t]*-{3,}[ \t]*(?:forwarded|original)\s+message[ \t]*-{3,}[ \t]*$",
+    re.IGNORECASE | re.MULTILINE,
+)
 
 
 def extract_notes(plain_text: str | None) -> str:
-    """Extract user-typed notes from above the Protonmail forwarding delimiter.
+    """Extract user-typed notes from above the forwarding delimiter.
 
     When the user forwards a PayPal receipt from Protonmail, any text they type
     above the forwarded content appears before the delimiter in the plain text body.
@@ -30,10 +38,10 @@ def extract_notes(plain_text: str | None) -> str:
     """
     if not plain_text:
         return ""
-    parts = plain_text.split(PROTONMAIL_DELIMITER, 1)
-    if len(parts) < 2:
+    match = FORWARD_DELIMITER_RE.search(plain_text)
+    if not match:
         return ""
-    return parts[0].strip()
+    return plain_text[: match.start()].strip()
 
 
 def parse_paypal_email(html: str) -> Transaction:
