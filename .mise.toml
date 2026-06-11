@@ -1,0 +1,7 @@
+[tools]
+# Pin Python explicitly so the build platform's mise doesn't default to the
+# newest release in its registry. The latest patch can lack a precompiled
+# standalone binary for x86_64-linux-gnu, which fails the build with
+# "no precompiled python found". This version matches local/CI and is mature
+# enough to always have a prebuilt binary available.
+python = "3.11.15"
