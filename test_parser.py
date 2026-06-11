@@ -114,6 +114,24 @@ def test_none_plain():
     print("PASSED — None input returns empty notes")
 
 
+def test_delimiter_variants():
+    """Real-world delimiter variations (dash count, wording, casing) still match.
+
+    The previous exact-string match only handled a 7-dash "Forwarded Message"
+    separator. Protonmail and other clients emit 8 dashes, "Original Message",
+    and differing casing — all of which must extract notes correctly.
+    """
+    variants = [
+        "Lunch\n-------- Forwarded Message --------\nOriginal",       # 8 dashes
+        "Lunch\n----- Original Message -----\nOriginal",              # "Original Message"
+        "Lunch\n------- FORWARDED MESSAGE -------\nOriginal",         # uppercase
+        "Lunch\n--------- Forwarded message ---------\nOriginal",     # 9 dashes, mixed case
+    ]
+    for plain in variants:
+        assert extract_notes(plain) == "Lunch", f"failed for: {plain!r}"
+    print("PASSED — delimiter variants extract notes correctly")
+
+
 if __name__ == "__main__":
     test_sample_email()
     test_malformed_html()
@@ -124,4 +142,5 @@ if __name__ == "__main__":
     test_whitespace_only_above_delimiter()
     test_empty_plain()
     test_none_plain()
+    test_delimiter_variants()
     print("\nAll tests passed.")
